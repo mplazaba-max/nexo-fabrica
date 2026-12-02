@@ -23,7 +23,14 @@ def preparar_guion_largo(tema, guion, local):
             if local:
                 raise RuntimeError("guion local incompleto")
             print(f"  escribiendo capítulo {n + 1}/{len(guion['capitulos'])}: {cap['titulo']}", flush=True)
-            guion["capitulos"][n] = api.llamar("capitulo", tema_id=tema["id"], n=n)["capitulo"]
+            for intento in range(3):
+                try:
+                    guion["capitulos"][n] = api.llamar("capitulo", tema_id=tema["id"], n=n)["capitulo"]
+                    break
+                except RuntimeError as ex:
+                    print(f"  reintento {intento + 1}: {ex}", flush=True)
+                    if intento == 2:
+                        raise
     return guion
 
 

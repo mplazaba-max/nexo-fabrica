@@ -33,3 +33,11 @@ def subir(ruta, access_token, titulo, descripcion, etiquetas, privacidad="privat
         raise RuntimeError(f"YouTube subida {r2.status_code}: {r2.text[:300]}")
     v = r2.json()
     return v["id"], v.get("status", {}).get("privacyStatus")
+
+
+def miniatura(video_id, ruta_png, access_token):
+    with open(ruta_png, "rb") as f:
+        r = requests.post(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={video_id}",
+                          headers={"Authorization": f"Bearer {access_token}", "Content-Type": "image/png"}, data=f, timeout=120)
+    if r.status_code != 200:
+        raise RuntimeError(f"{r.status_code}: {r.text[:200]}")

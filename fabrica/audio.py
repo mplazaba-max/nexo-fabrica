@@ -12,10 +12,13 @@ def leer(ruta):
     return np.frombuffer(raw, dtype=np.float32)
 
 
-def narracion(rutas, inicio=0.5, pausa=0.35, final=1.4):
-    """Devuelve (señal, [(ini, fin) por escena], duración total)."""
+def narracion(rutas, inicio=0.5, pausa=0.35, final=1.4, previas=None):
+    """Devuelve (señal, [(ini, fin) por escena], duración total). previas: silencio extra antes de cada escena."""
     partes, tiempos, t = [np.zeros(int(SR * inicio), np.float32)], [], inicio
-    for r in rutas:
+    for k, r in enumerate(rutas):
+        extra = (previas or [0] * len(rutas))[k]
+        if extra:
+            partes.append(np.zeros(int(SR * extra), np.float32)); t += extra
         s = leer(r)
         d = len(s) / SR
         tiempos.append((t, t + d))

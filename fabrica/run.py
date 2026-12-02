@@ -1,6 +1,6 @@
 """Nexo Fabrica — produce y sube un video.
 
-Uso:  python -m fabrica.run --canal atlas --formato S [--tema-id 5] [--privacidad private] [--sin-subir]
+Uso:  python -m fabrica.run --canal atlas --formato S|L [--tema-id 5] [--privacidad private] [--sin-subir]
 """
 import argparse
 import json
@@ -11,10 +11,20 @@ import tempfile
 import traceback
 
 from . import api, audio, youtube
-from .mapa_short import render as render_mapa
+from . import mapa_largo, mapa_short
 
-RECETAS = {("atlas", "S"): render_mapa}
 MARCAS = {"atlas": "ATLAS LATINO"}
+
+
+def preparar_guion_largo(tema, guion, local):
+    """Pide a la API los capítulos que falten (cada uno se escribe y verifica por separado)."""
+    for n, cap in enumerate(guion["capitulos"]):
+        if not cap.get("escenas"):
+            if local:
+                raise RuntimeError("guion local incompleto")
+            print(f"  escribiendo capítulo {n + 1}/{len(guion['capitulos'])}: {cap['titulo']}", flush=True)
+            guion["capitulos"][n] = api.llamar("capitulo", tema_id=tema["id"], n=n)["capitulo"]
+    return guion
 
 
 def main():
@@ -28,6 +38,7 @@ def main():
     ap.add_argument("--salida", default="salida")
     a = ap.parse_args()
     os.makedirs(a.salida, exist_ok=True)
+    largo = a.formato == "L"
 
     if a.guion_local:
         paquete = {"tema": {"id": 0, "titulo": "prueba"}, "guion": json.load(open(a.guion_local, encoding="utf-8"))}
@@ -36,34 +47,53 @@ def main():
         if paquete.get("vacio"):
             print(paquete["mensaje"]); return
     tema, guion = paquete["tema"], paquete["guion"]
-    print(f"Tema #{tema['id']}: {tema['titulo']}")
+    print(f"Tema #{tema['id']}: {tema['titulo']}", flush=True)
 
     try:
+        if largo:
+            guion = preparar_guion_largo(tema, guion, bool(a.guion_local))
+            escenas, inicios = mapa_largo.aplanar(guion)
+            previas = mapa_largo.pausas(escenas, inicios)
+        else:
+            escenas, previas = guion["escenas"], None
         tmp = tempfile.mkdtemp()
-        rutas = []
-        for i, e in enumerate(guion["escenas"]):
-            r = os.path.join(tmp, f"voz_{i:02d}.mp3")
+        rutas, voz = [], ""
+        for i, e in enumerate(escenas):
+            r = os.path.join(tmp, f"voz_{i:03d}.mp3")
             voz = api.tts_a_archivo(e["narracion"], r)
             rutas.append(r)
-        print(f"Voz: {voz} · {len(rutas)} escenas")
-        señal, tiempos, dur = audio.narracion(rutas)
+        print(f"Voz: {voz} · {len(rutas)} escenas", flush=True)
+        señal, tiempos, dur = audio.narracion(rutas, previas=previas, final=4.5 if largo else 1.4)
         wav = os.path.join(tmp, "audio.wav")
         audio.mezclar(señal, dur, wav, semilla=tema["id"])
 
         mudo = os.path.join(tmp, "mudo.mp4")
-        RECETAS[(a.canal, a.formato)](guion, tiempos, dur, mudo, marca=MARCAS.get(a.canal, a.canal.upper()))
-        final = os.path.join(a.salida, f"{a.canal}_{tema['id']}.mp4")
+        marca = MARCAS.get(a.canal, a.canal.upper())
+        (mapa_largo.render if largo else mapa_short.render)(guion, tiempos, dur, mudo, marca=marca)
+        final = os.path.join(a.salida, f"{a.canal}_{a.formato}_{tema['id']}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", mudo, "-i", wav, "-map", "0:v", "-map", "1:a",
                         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", final], check=True)
-        print(f"Video: {final} ({dur:.1f} s)")
+        print(f"Video: {final} ({dur / 60:.1f} min)", flush=True)
 
-        if a.sin_subir or a.guion_local:
-            return
-        tok = api.llamar("token", canal=a.canal)
         desc = guion.get("descripcion", "")
+        mini = None
+        if largo:
+            desc = f"{desc}\n\nCapítulos:\n{mapa_largo.capitulos_descripcion(guion, tiempos, inicios)}"
+            mini = os.path.join(a.salida, f"{a.canal}_{tema['id']}_miniatura.png")
+            mapa_largo.miniatura(guion, mini, marca=marca)
+        if a.sin_subir or a.guion_local:
+            print(desc); return
+
+        tok = api.llamar("token", canal=a.canal)
         vid, priv = youtube.subir(final, tok["access_token"], guion.get("titulo_youtube") or tema["titulo"], desc,
                                   guion.get("etiquetas"), privacidad=a.privacidad)
-        print(f"Subido: https://youtu.be/{vid} ({priv})")
+        print(f"Subido: https://youtu.be/{vid} ({priv})", flush=True)
+        if mini:
+            try:
+                youtube.miniatura(vid, mini, tok["access_token"])
+                print("Miniatura subida")
+            except Exception as ex:  # requiere canal verificado por teléfono
+                print(f"Miniatura no subida: {ex}")
         api.llamar("reportar", tema_id=tema["id"], ok=True, video_id=vid, privado=(priv != "public"))
     except Exception as ex:
         traceback.print_exc()

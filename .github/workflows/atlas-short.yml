@@ -1,0 +1,60 @@
+name: Atlas Latino · Short diario
+
+on:
+  schedule:
+    - cron: "17 23 * * *"   # 18:17 hora de Ecuador, todos los días
+  workflow_dispatch:
+    inputs:
+      tema_id:
+        description: "ID de tema específico (vacío = el siguiente de la cola)"
+        required: false
+      privacidad:
+        description: "private / unlisted / public"
+        required: false
+        default: "private"
+
+concurrency:
+  group: atlas-short
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar ffmpeg y cairo
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2-dev pkg-config
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Caché de mapas y tipografías
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/nexo-fabrica
+          key: nexo-fabrica-datos-v1
+
+      - name: Producir y subir el Short
+        env:
+          FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
+          PRIVACIDAD: ${{ inputs.privacidad || 'private' }}
+        run: |
+          ARGS="--canal atlas --formato S"
+          if [ -n "${{ inputs.tema_id }}" ]; then ARGS="$ARGS --tema-id ${{ inputs.tema_id }}"; fi
+          python -m fabrica.run $ARGS
+
+      - name: Guardar copia del video (7 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-atlas
+          path: salida/*.mp4
+          retention-days: 7
+          if-no-files-found: ignore

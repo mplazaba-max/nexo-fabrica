@@ -1,0 +1,6 @@
+__pycache__/
+salida/
+*.mp4
+*.wav
+*.mp3
+.env

@@ -1,0 +1,30 @@
+"""Cliente de la API central de Nexo Fabrica (Supabase edge function fabrica-api)."""
+import base64
+import os
+
+import requests
+
+URL = os.environ.get("FABRICA_URL", "https://mgznfdccbhamwbosetmp.supabase.co/functions/v1/fabrica-api")
+
+
+def llamar(accion: str, **datos):
+    token = os.environ["FABRICA_TOKEN"]
+    r = requests.post(URL, json={"accion": accion, **datos}, headers={"x-fabrica-token": token}, timeout=170)
+    try:
+        d = r.json()
+    except ValueError:
+        raise RuntimeError(f"{accion}: respuesta no JSON ({r.status_code})")
+    if r.status_code != 200:
+        raise RuntimeError(f"{accion}: {d.get('error', r.status_code)}")
+    return d
+
+
+def tts_a_archivo(texto: str, ruta: str, voz: str | None = None) -> str:
+    """Genera la narración con Google TTS (vía la API) y la guarda como MP3."""
+    if os.environ.get("TTS_LOCAL"):  # solo para pruebas fuera de GitHub
+        from .tts_local import sintetizar
+        return sintetizar(texto, ruta)
+    d = llamar("tts", texto=texto, **({"voz": voz} if voz else {}))
+    with open(ruta, "wb") as f:
+        f.write(base64.b64decode(d["audio_b64"]))
+    return d["voz"]

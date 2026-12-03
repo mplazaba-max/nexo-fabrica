@@ -14,7 +14,7 @@ import traceback
 from . import api, audio, youtube
 from . import mapa_largo, mapa_short
 
-MARCAS = {"atlas": "ATLAS LATINO"}
+MARCAS = {"atlas": "ATLAS LATINO", "negocios": "FERNANDO PLAZA"}
 
 
 def preparar_guion_largo(tema, guion, local):

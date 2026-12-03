@@ -54,7 +54,7 @@ jobs:
         run: |
           ARGS="--canal atlas --formato S"
           if [ -n "${{ inputs.tema_id }}" ]; then ARGS="$ARGS --tema-id ${{ inputs.tema_id }}"; fi
-          python -m fabrica.run $ARGS ${{ vars.SUBIR_YOUTUBE == 'si' && '' || '--sin-subir' }}
+          python -m fabrica.run $ARGS ${{ vars.SUBIR_YOUTUBE == 'no' && '--sin-subir' || '' }}
 
       - name: Publicar descarga y avisar
         if: success() && hashFiles('salida/tema_id.txt') != ''

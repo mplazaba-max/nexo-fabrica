@@ -50,7 +50,7 @@ jobs:
           ARGS="--canal atlas --formato L"
           T="${{ inputs.tema_id }}"; if [ -z "$T" ] && [ "${{ github.event_name }}" = "push" ]; then T=$(grep -oP "^tema=\K[0-9]+" disparar/atlas-largo.txt || true); fi
           if [ -n "$T" ]; then ARGS="$ARGS --tema-id $T"; fi
-          python -m fabrica.run $ARGS ${{ vars.SUBIR_YOUTUBE == 'si' && '' || '--sin-subir' }}
+          python -m fabrica.run $ARGS ${{ vars.SUBIR_YOUTUBE == 'no' && '--sin-subir' || '' }}
       - name: Publicar descarga y avisar
         if: success() && hashFiles('salida/tema_id.txt') != ''
         env:

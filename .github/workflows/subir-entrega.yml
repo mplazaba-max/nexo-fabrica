@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install requests
       - name: Descargar y subir
         env:
           GH_TOKEN: ${{ github.token }}
@@ -28,5 +28,6 @@ jobs:
           TAG=$(grep -oP "^release=\K\S+" disparar/subir.txt)
           ID=$(grep -oP "^tema=\K[0-9]+" disparar/subir.txt)
           CANAL=$(grep -oP "^canal=\K\S+" disparar/subir.txt || echo atlas)
+          K=$(grep -oP "^acelerar=\K[0-9.]+" disparar/subir.txt || echo 1.0)
           gh release download "$TAG" -D entrega
-          python -m fabrica.subir_existente --canal "$CANAL" --tema-id "$ID" --carpeta entrega
+          python -m fabrica.subir_existente --canal "$CANAL" --tema-id "$ID" --carpeta entrega --acelerar "$K"

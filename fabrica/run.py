@@ -89,6 +89,12 @@ def main():
             mini = os.path.join(a.salida, f"{a.canal}_{tema['id']}_miniatura.png")
             mapa_largo.miniatura(guion, mini, marca=marca)
         if a.sin_subir or a.guion_local:
+            # Modo entrega: deja título, descripción y etiquetas listos para copiar al subir a mano
+            with open(os.path.join(a.salida, "descripcion.txt"), "w", encoding="utf-8") as f:
+                f.write(f"TÍTULO:\n{guion.get('titulo_youtube') or tema['titulo']}\n\nDESCRIPCIÓN:\n{desc}\n\n"
+                        f"ETIQUETAS:\n{', '.join(guion.get('etiquetas') or [])}\n")
+            with open(os.path.join(a.salida, "tema_id.txt"), "w") as f:
+                f.write(str(tema["id"]))
             print(desc); return
 
         tok = api.llamar("token", canal=a.canal)

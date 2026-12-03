@@ -16,6 +16,9 @@ on:
         required: false
         default: "private"
 
+permissions:
+  contents: write
+
 concurrency:
   group: atlas-short
   cancel-in-progress: false
@@ -51,7 +54,18 @@ jobs:
         run: |
           ARGS="--canal atlas --formato S"
           if [ -n "${{ inputs.tema_id }}" ]; then ARGS="$ARGS --tema-id ${{ inputs.tema_id }}"; fi
-          python -m fabrica.run $ARGS
+          python -m fabrica.run $ARGS ${{ vars.SUBIR_YOUTUBE == 'si' && '' || '--sin-subir' }}
+
+      - name: Publicar descarga y avisar
+        if: success() && hashFiles('salida/tema_id.txt') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
+        run: |
+          ID=$(cat salida/tema_id.txt)
+          TAG="short-tema-$ID-${{ github.run_id }}"
+          gh release create "$TAG" salida/*.mp4 salida/*.png salida/descripcion.txt --title "Atlas Latino · short · tema $ID" --notes-file salida/descripcion.txt 2>/dev/null || gh release create "$TAG" salida/*.mp4 salida/descripcion.txt --title "Atlas Latino · short · tema $ID" --notes-file salida/descripcion.txt
+          python -c "from fabrica import api; api.llamar('reportar', tema_id=$ID, ok=True, enlace='https://github.com/${{ github.repository }}/releases/tag/$TAG')"
 
       - name: Guardar copia del video (7 días)
         if: always()

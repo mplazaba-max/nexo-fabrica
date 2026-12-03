@@ -5,6 +5,7 @@ Uso:  python -m fabrica.run --canal atlas --formato S|L [--tema-id 5] [--privaci
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,21 @@ def main():
         mini = None
         if largo:
             desc = f"{desc}\n\nCapítulos:\n{mapa_largo.capitulos_descripcion(guion, tiempos, inicios)}"
+            # Seguro: canales sin verificación por teléfono no aceptan más de 15 min
+            if dur > 880:
+                k = min(dur / 870, 1.18)
+                rapido = final.replace(".mp4", "_r.mp4")
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", final, "-filter_complex",
+                                f"[0:v]setpts=PTS/{k:.4f}[v];[0:a]atempo={k:.4f}[a]", "-map", "[v]", "-map", "[a]",
+                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                                "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", rapido], check=True)
+                os.replace(rapido, final)
+
+                def _aj(m):
+                    seg = int(round((int(m.group(1)) * 60 + int(m.group(2))) / k))
+                    return f"{seg // 60}:{seg % 60:02d}"
+                desc = re.sub(r"(?m)^(\d+):(\d{2})(?= )", _aj, desc)
+                print(f"Acelerado x{k:.3f} para quedar bajo 15 min", flush=True)
             mini = os.path.join(a.salida, f"{a.canal}_{tema['id']}_miniatura.png")
             mapa_largo.miniatura(guion, mini, marca=marca)
         if a.sin_subir or a.guion_local:

@@ -31,7 +31,7 @@ def capitulos_descripcion(guion, tiempos, inicios):
     return "\n".join(lineas)
 
 
-def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO"):
+def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO", medios=None):
     L = HORIZONTAL
     W, H = L["W"], L["H"]
     escenas, inicios = aplanar(guion)
@@ -55,7 +55,7 @@ def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO"):
             d.rounded_rectangle([W - tw - 96, 34, W - 40, 124], radius=22, fill=(255, 216, 110, int(235 * a)))
             d.text((W - tw - 68, 40), anio, font=F_ANIO, fill=(20, 25, 40, int(255 * a)))
         subtitulos(img, t, caps, L, dm)
-        d.text((W - 360, H - 32), "Mapas: Natural Earth (dominio público)", font=F_MINI, fill=(160, 175, 200, 140))
+        d.text((W - 360, H - 32), ("Mapas: Natural Earth · Imágenes: Pixabay" if medios and any(medios) else "Mapas: Natural Earth (dominio público)"), font=F_MINI, fill=(160, 175, 200, 140))
         # tarjeta de capítulo
         for k, j in enumerate(inicios):
             ini = (tiempos[j][0] - PAUSA_CAPITULO) if k > 0 else 0.0
@@ -78,7 +78,7 @@ def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO"):
             d.rounded_rectangle([W / 2 - tw / 2 - 40, H / 2 - 50, W / 2 + tw / 2 + 40, H / 2 + 40], radius=44, fill=(255, 216, 110, int(240 * a)))
             d.text((W / 2 - tw / 2, H / 2 - 34), lab, font=fb, fill=(20, 25, 40, int(255 * a)))
 
-    animar(escenas, tiempos, duracion, salida, L, encima)
+    animar(escenas, tiempos, duracion, salida, L, encima, medios=medios)
 
 
 def miniatura(guion, ruta, marca="ATLAS LATINO"):

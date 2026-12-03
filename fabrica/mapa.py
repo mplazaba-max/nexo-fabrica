@@ -187,8 +187,13 @@ class Mapa:
         return img, d
 
 
-def animar(escenas, tiempos, duracion, salida, L, dibujar_encima):
-    """Genera el video: cámara entre escenas + resaltados. dibujar_encima(img, d, t, i) agrega textos propios."""
+def animar(escenas, tiempos, duracion, salida, L, dibujar_encima, medios=None):
+    """Genera el video: cámara entre escenas + resaltados. dibujar_encima(img, d, t, i) agrega textos propios.
+    medios: lista paralela a escenas con (ruta, tipo) de stock o None (la escena usa el mapa)."""
+    from . import medios as MED
+    medios = medios or [None] * len(escenas)
+    fuentes = {}
+    previo = {"img": None, "i": -1, "ultimo": None}
     M = Mapa(escenas, L)
     AREAS = [M.areas(e) for e in escenas]
     COLS = [PALETA.get(e.get("color"), PALETA["oro"]) for e in escenas]
@@ -214,8 +219,35 @@ def animar(escenas, tiempos, duracion, salida, L, dibujar_encima):
             capas.append((AREAS[i - 1], COLS[i - 1], 1 - ease((t - tiempos[i][0] + 0.25) / 0.7)))
         capas.append((AREAS[i], lerp(COLS[i], (1, 1, 1), 0.10 * pulso), ease((t - tiempos[i][0] + 0.25) / 0.7)))
         e = escenas[i]
-        img, d = M.dibujar(camara(t), capas, dict(etiquetas=e.get("etiquetas"), marcador=e.get("marcador"), linea=e.get("linea"),
-                                                  linea_texto=e.get("linea_texto"), alfa=ease((t - tiempos[i][0]) / 0.6)), t)
+        a0, b0 = tiempos[i]
+        if medios[i]:
+            if i not in fuentes:
+                fuentes[i] = MED.Fuente(medios[i][0], medios[i][1], W, H, FPS)
+            u = min(max((t - a0) / max(b0 - a0, 0.1), 0), 1)
+            img = fuentes[i].cuadro(u)
+            img.alpha_composite(MED.velo(W, H))
+            d = ImageDraw.Draw(img)
+        else:
+            img, d = M.dibujar(camara(t), capas, dict(etiquetas=e.get("etiquetas"), marcador=e.get("marcador"), linea=e.get("linea"),
+                                                      linea_texto=e.get("linea_texto"), alfa=ease((t - a0) / 0.6)), t)
+        if e.get("destacado"):
+            MED.destacado(img, str(e["destacado"]), W, H, ease((t - a0 - 0.3) / 0.5), int(H * (0.33 if H > W else 0.24)))
+            d = ImageDraw.Draw(img)
+        # fundido al cambiar entre mapa e imagen
+        if previo["i"] != i:
+            if previo["i"] >= 0 and (medios[i] or medios[previo["i"]]):
+                previo["img"] = previo["ultimo"]
+            else:
+                previo["img"] = None
+            if previo["i"] in fuentes and previo["i"] != i:
+                fuentes.pop(previo["i"]).cerrar()
+            previo["i"] = i
+        if previo["img"] is not None:
+            k = ease((t - (a0 - 0.25)) / 0.45)
+            if k < 1:
+                img = Image.blend(previo["img"], img, k)
+                d = ImageDraw.Draw(img)
+        previo["ultimo"] = img.copy()
         dibujar_encima(img, d, t, i)
         fa = min(1.0, t / 0.4, (duracion - t) / 0.6)
         out = img.convert("RGB")
@@ -223,6 +255,8 @@ def animar(escenas, tiempos, duracion, salida, L, dibujar_encima):
             out = Image.eval(out, lambda v: int(v * max(fa, 0)))
         proc.stdin.write(out.tobytes())
     proc.stdin.close()
+    for fu in fuentes.values():
+        fu.cerrar()
     if proc.wait() != 0:
         raise RuntimeError("ffmpeg falló al codificar el video")
 

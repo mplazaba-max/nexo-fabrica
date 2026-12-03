@@ -2,7 +2,8 @@ name: Atlas Latino · Video largo semanal
 
 on:
   schedule:
-    - cron: "17 14 * * 0"   # domingos 09:17 hora de Ecuador
+    - cron: "17 14 * * 0"   # domingo 09:17 Ecuador
+    - cron: "17 0 * * 5"   # jueves 19:17 Ecuador
   push:
     branches: [main]
     paths: ["disparar/atlas-largo.txt"]
@@ -14,7 +15,7 @@ on:
       privacidad:
         description: "private / unlisted / public"
         required: false
-        default: "private"
+        default: "public"
 
 permissions:
   contents: write
@@ -45,7 +46,7 @@ jobs:
       - name: Producir y subir el video largo
         env:
           FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
-          PRIVACIDAD: ${{ inputs.privacidad || 'private' }}
+          PRIVACIDAD: ${{ inputs.privacidad || 'public' }}
         run: |
           ARGS="--canal atlas --formato L"
           T="${{ inputs.tema_id }}"; if [ -z "$T" ] && [ "${{ github.event_name }}" = "push" ]; then T=$(grep -oP "^tema=\K[0-9]+" disparar/atlas-largo.txt || true); fi

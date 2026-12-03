@@ -2,7 +2,8 @@ name: Atlas Latino · Short diario
 
 on:
   schedule:
-    - cron: "17 23 * * *"   # 18:17 hora de Ecuador, todos los días
+    - cron: "17 12 * * *"   # 07:17 Ecuador
+    - cron: "17 23 * * *"   # 18:17 Ecuador
   push:
     branches: [main]
     paths: ["disparar/atlas.txt"]   # Claude puede lanzar una corrida editando este archivo
@@ -14,7 +15,7 @@ on:
       privacidad:
         description: "private / unlisted / public"
         required: false
-        default: "private"
+        default: "public"
 
 permissions:
   contents: write
@@ -50,7 +51,7 @@ jobs:
       - name: Producir y subir el Short
         env:
           FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
-          PRIVACIDAD: ${{ inputs.privacidad || 'private' }}
+          PRIVACIDAD: ${{ inputs.privacidad || 'public' }}
         run: |
           ARGS="--canal atlas --formato S"
           if [ -n "${{ inputs.tema_id }}" ]; then ARGS="$ARGS --tema-id ${{ inputs.tema_id }}"; fi

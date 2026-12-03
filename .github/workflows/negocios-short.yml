@@ -2,7 +2,7 @@ name: Fernando Plaza · Negocios · Short diario
 
 on:
   schedule:
-    - cron: "17 17 * * *"   # 12:17 hora de Ecuador, todos los días
+    - cron: "17 17 * * *"   # 12:17 Ecuador
   push:
     branches: [main]
     paths: ["disparar/negocios.txt"]   # Claude puede lanzar una corrida editando este archivo
@@ -14,7 +14,7 @@ on:
       privacidad:
         description: "private / unlisted / public"
         required: false
-        default: "private"
+        default: "public"
 
 permissions:
   contents: write
@@ -50,7 +50,7 @@ jobs:
       - name: Producir y subir el Short
         env:
           FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
-          PRIVACIDAD: ${{ inputs.privacidad || 'private' }}
+          PRIVACIDAD: ${{ inputs.privacidad || 'public' }}
         run: |
           ARGS="--canal negocios --formato S"
           if [ -n "${{ inputs.tema_id }}" ]; then ARGS="$ARGS --tema-id ${{ inputs.tema_id }}"; fi

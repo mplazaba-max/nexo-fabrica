@@ -14,7 +14,8 @@ import traceback
 from . import api, audio, youtube
 from . import mapa_largo, mapa_short
 
-MARCAS = {"atlas": "ATLAS LATINO", "negocios": "FERNANDO PLAZA"}
+MARCAS = {"atlas": "ATLAS LATINO", "negocios": "FERNANDO PLAZA", "motivaciones": "NEXO MOTIVACIONES"}
+SIN_MAPA = {"motivaciones"}
 
 
 def preparar_guion_largo(tema, guion, local):
@@ -78,7 +79,7 @@ def main():
         mudo = os.path.join(tmp, "mudo.mp4")
         marca = MARCAS.get(a.canal, a.canal.upper())
         from . import medios as MED
-        lista_medios = MED.preparar(escenas, vertical=not largo)
+        lista_medios = MED.preparar(escenas, vertical=not largo, sin_mapa=a.canal in SIN_MAPA)
         (mapa_largo.render if largo else mapa_short.render)(guion, tiempos, dur, mudo, marca=marca, medios=lista_medios)
         final = os.path.join(a.salida, f"{a.canal}_{a.formato}_{tema['id']}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", mudo, "-i", wav, "-map", "0:v", "-map", "1:a",
@@ -105,7 +106,10 @@ def main():
                 desc = re.sub(r"(?m)^(\d+):(\d{2})(?= )", _aj, desc)
                 print(f"Acelerado x{k:.3f} para quedar bajo 15 min", flush=True)
             mini = os.path.join(a.salida, f"{a.canal}_{tema['id']}_miniatura.png")
-            mapa_largo.miniatura(guion, mini, marca=marca)
+            if a.canal in SIN_MAPA:
+                MED.miniatura_de_video(final, guion.get("titulo_miniatura") or guion.get("titulo_youtube") or tema["titulo"], marca, mini)
+            else:
+                mapa_largo.miniatura(guion, mini, marca=marca)
         if a.sin_subir or a.guion_local:
             # Modo entrega: deja título, descripción y etiquetas listos para copiar al subir a mano
             with open(os.path.join(a.salida, "descripcion.txt"), "w", encoding="utf-8") as f:

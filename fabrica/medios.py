@@ -17,13 +17,21 @@ from . import api
 CACHE = os.path.expanduser("~/.cache/nexo-fabrica/medios")
 
 
-def preparar(escenas, vertical=True):
-    """Para cada escena con "visual" de stock, busca y descarga el medio. Devuelve lista paralela (ruta, tipo) o None."""
+RELLENO = ["sunrise sky clouds", "calm ocean waves", "forest sun rays", "mountains sunrise", "candle light dark",
+           "wheat field sunset", "river stream nature", "starry night sky", "light through clouds", "flowers morning dew"]
+
+
+def preparar(escenas, vertical=True, sin_mapa=False):
+    """Para cada escena con "visual" de stock, busca y descarga el medio. Devuelve lista paralela (ruta, tipo) o None.
+    sin_mapa=True (canales sin mapas, ej. motivaciones): toda escena queda con imagen; si falta, se usa un paisaje sereno."""
     os.makedirs(CACHE, exist_ok=True)
     usados, salida = set(), []
     for e in escenas:
         v = e.get("visual") or {}
         q = (v.get("buscar") or "").strip() if isinstance(v, dict) else ""
+        if not q and sin_mapa:
+            q = RELLENO[len(salida) % len(RELLENO)]
+            v = {"buscar": q, "tipo": "video"}
         if not q:
             salida.append(None)
             continue
@@ -47,9 +55,48 @@ def preparar(escenas, vertical=True):
         except Exception as ex:  # sin medio: la escena se queda con el mapa
             print(f"Sin medio para '{q}': {ex}", flush=True)
         salida.append(res)
+    if sin_mapa:  # sin mapa de respaldo: repetir el medio más cercano
+        validos = [x for x in salida if x]
+        for i, x in enumerate(salida):
+            if not x and validos:
+                salida[i] = next((salida[j] for j in range(i - 1, -1, -1) if salida[j]), validos[0])
     n = sum(1 for s in salida if s)
     print(f"Medios de stock: {n}/{len(escenas)} escenas", flush=True)
     return salida
+
+
+def miniatura_de_video(video, titulo, marca, ruta):
+    """Miniatura 1280x720 a partir de un cuadro del video (canales sin mapa)."""
+    from .fuentes import mont
+    tmp = ruta + ".frame.jpg"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "20", "-i", video, "-frames:v", "1", "-vf", "scale=1280:720", tmp], check=True)
+    img = Image.open(tmp).convert("RGBA").filter(ImageFilter.GaussianBlur(1.2))
+    capa = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    for y in range(720):
+        d.line([(0, y), (1280, y)], fill=(8, 10, 20, int(200 * max(0, (y - 250) / 470))))
+    img.alpha_composite(capa)
+    d = ImageDraw.Draw(img)
+    palabras = titulo.upper().split()
+    for tam in (92, 80, 70, 62, 54):
+        F = mont(tam, "Black")
+        lineas, act = [], ""
+        for w in palabras:
+            if act and d.textlength(f"{act} {w}", font=F) > 1160:
+                lineas.append(act); act = w
+            else:
+                act = f"{act} {w}".strip()
+        lineas.append(act)
+        if len(lineas) <= 3:
+            break
+    paso = int(tam * 1.1)
+    y = 680 - paso * len(lineas)
+    for ln in lineas:
+        d.text((60, y), ln, font=F, fill=(255, 226, 140), stroke_width=4, stroke_fill=(10, 10, 20))
+        y += paso
+    d.text((60, 40), marca, font=mont(34, "Bold"), fill=(255, 255, 255))
+    img.convert("RGB").save(ruta, quality=92)
+    os.remove(tmp)
 
 
 class Fuente:

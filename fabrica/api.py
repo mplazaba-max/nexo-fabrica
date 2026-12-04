@@ -19,12 +19,12 @@ def llamar(accion: str, **datos):
     return d
 
 
-def tts_a_archivo(texto: str, ruta: str, voz: str | None = None) -> str:
+def tts_a_archivo(texto: str, ruta: str, voz: str | None = None, velocidad: float | None = None) -> str:
     """Genera la narración con Google TTS (vía la API) y la guarda como MP3."""
     if os.environ.get("TTS_LOCAL"):  # solo para pruebas fuera de GitHub
         from .tts_local import sintetizar
         return sintetizar(texto, ruta)
-    d = llamar("tts", texto=texto, **({"voz": voz} if voz else {}))
+    d = llamar("tts", texto=texto, **({"voz": voz} if voz else {}), **({"velocidad": velocidad} if velocidad else {}))
     with open(ruta, "wb") as f:
         f.write(base64.b64decode(d["audio_b64"]))
     return d["voz"]

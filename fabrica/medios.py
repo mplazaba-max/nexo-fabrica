@@ -17,8 +17,8 @@ from . import api
 CACHE = os.path.expanduser("~/.cache/nexo-fabrica/medios")
 
 
-RELLENO = ["sunrise sky clouds", "calm ocean waves", "forest sun rays", "mountains sunrise", "candle light dark",
-           "wheat field sunset", "river stream nature", "starry night sky", "light through clouds", "flowers morning dew"]
+RELLENO = ["jesus christ", "cross sunset", "bible reading candle", "praying hands bible", "shepherd with sheep",
+           "jerusalem old city", "church cross light", "jesus praying", "light through clouds", "sea of galilee"]
 
 
 def preparar(escenas, vertical=True, sin_mapa=False):

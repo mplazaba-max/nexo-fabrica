@@ -16,6 +16,8 @@ from . import mapa_largo, mapa_short
 
 MARCAS = {"atlas": "ATLAS LATINO", "negocios": "FERNANDO PLAZA", "motivaciones": "NEXO MOTIVACIONES"}
 SIN_MAPA = {"motivaciones"}
+VELOCIDAD = {"motivaciones": 0.9}   # voz más pausada
+PAUSA = {"motivaciones": 0.9}       # silencio entre frases (seg)
 
 
 def preparar_guion_largo(tema, guion, local):
@@ -69,10 +71,10 @@ def main():
         rutas, voz = [], ""
         for i, e in enumerate(escenas):
             r = os.path.join(tmp, f"voz_{i:03d}.mp3")
-            voz = api.tts_a_archivo(e["narracion"], r)
+            voz = api.tts_a_archivo(e["narracion"], r, velocidad=VELOCIDAD.get(a.canal))
             rutas.append(r)
         print(f"Voz: {voz} · {len(rutas)} escenas", flush=True)
-        señal, tiempos, dur = audio.narracion(rutas, previas=previas, final=4.5 if largo else 1.4)
+        señal, tiempos, dur = audio.narracion(rutas, pausa=PAUSA.get(a.canal, 0.35), previas=previas, final=4.5 if largo else 1.4)
         wav = os.path.join(tmp, "audio.wav")
         audio.mezclar(señal, dur, wav, semilla=tema["id"])
 

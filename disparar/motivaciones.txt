@@ -1,2 +1,2 @@
-tema=67
+tema=70
 privacidad=private

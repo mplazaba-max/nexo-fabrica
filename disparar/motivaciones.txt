@@ -1,0 +1,2 @@
+tema=67
+privacidad=private

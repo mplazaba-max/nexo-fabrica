@@ -39,3 +39,13 @@ def tts_a_archivo(texto: str, ruta: str, voz: str | None = None, velocidad: floa
     with open(ruta, "wb") as f:
         f.write(base64.b64decode(d["audio_b64"]))
     return d["voz"]
+
+
+def banco_accion(accion: str, **datos):
+    """Otras acciones de la función fabrica-banco (miniaturas, estadísticas)."""
+    r = requests.post(URL_BANCO, json={"accion": accion, **datos},
+                      headers={"x-fabrica-token": os.environ["FABRICA_TOKEN"]}, timeout=120)
+    d = r.json()
+    if r.status_code != 200:
+        raise RuntimeError(f"{accion}: {d.get('error', r.status_code)}")
+    return d

@@ -140,6 +140,9 @@ def main():
             try:
                 youtube.miniatura(vid, mini, tok["access_token"])
                 print("Miniatura subida")
+                if a.canal in SIN_MAPA:  # ya tiene la miniatura diseñada: la renovación no la vuelve a tocar
+                    api.banco_accion("marcar_miniatura", video_id=vid, canal=a.canal, titulo=guion.get("titulo_youtube") or tema["titulo"],
+                                     texto=guion.get("titulo_miniatura") or "")
             except Exception as ex:  # requiere canal verificado por teléfono
                 print(f"Miniatura no subida: {ex}")
         api.llamar("reportar", tema_id=tema["id"], ok=True, video_id=vid, privado=(priv != "public"))

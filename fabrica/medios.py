@@ -207,3 +207,69 @@ def destacado(img, texto, W, H, alfa, y):
     d.rounded_rectangle([W / 2 - tw / 2 - 36, y - 18 + sube, W / 2 + tw / 2 + 36, y + F.size + 26 + sube], radius=26,
                         fill=(255, 216, 110, A))
     d.text((W / 2 - tw / 2, y + sube), texto, font=F, fill=(20, 25, 40, A))
+
+
+def miniatura_banco(guion, titulo, marca, ruta, canal="motivaciones", video=None):
+    """Miniatura 1280x720 diseñada: imagen propia del banco (Jesús de Flow) a la derecha, texto enorme de 2 a 4
+    palabras a la izquierda, con contraste alto. Si el banco no responde, usa un cuadro del video."""
+    from .fuentes import mont
+    W, H = 1280, 720
+    q = (guion.get("visual_miniatura") or "jesus portrait compassion eyes")
+    img = None
+    try:
+        r = api.banco(canal=canal, buscar=q, vertical=False)
+        for m in r.get("resultados", [])[:3]:
+            d = requests.get(m["url"], timeout=60)
+            if d.ok:
+                import io
+                img = Image.open(io.BytesIO(d.content)).convert("RGB")
+                break
+    except Exception as ex:
+        print(f"Miniatura: banco no disponible ({ex})", flush=True)
+    if img is None:
+        if not video:
+            return
+        return miniatura_de_video(video, titulo, marca, ruta)
+
+    # Encaje: la imagen ocupa todo; el sujeto (que en el banco suele estar al centro) se corre a la derecha
+    s = max(W * 1.3 / img.width, H / img.height)
+    img = img.resize((int(img.width * s) + 1, int(img.height * s) + 1), Image.LANCZOS)
+    x0 = max(0, (img.width - W) // 2 - int(W * 0.26))
+    y0 = int((img.height - H) * 0.22)  # las caras del banco están en el tercio superior
+    base = img.crop((x0, y0, x0 + W, y0 + H)).convert("RGBA")
+    # Contraste y calidez para que resalte en el feed
+    from PIL import ImageEnhance
+    base = ImageEnhance.Contrast(ImageEnhance.Color(base.convert("RGB")).enhance(1.15)).enhance(1.12).convert("RGBA")
+    # Degradado oscuro a la izquierda para el texto
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    for x in range(W):
+        a = int(235 * max(0.0, 1 - x / (W * 0.62)) ** 1.25)
+        d.line([(x, 0), (x, H)], fill=(8, 6, 14, a))
+    base.alpha_composite(capa)
+
+    d = ImageDraw.Draw(base)
+    palabras = (titulo or "").upper().replace(":", "").split()
+    # hasta 3 líneas, la última en dorado
+    for tam in (140, 124, 110, 96, 84, 72, 62, 54):
+        F = mont(tam, "Black")
+        lineas, act = [], ""
+        for w in palabras:
+            if act and d.textlength(f"{act} {w}", font=F) > W * 0.56:
+                lineas.append(act); act = w
+            else:
+                act = f"{act} {w}".strip()
+        lineas.append(act)
+        if len(lineas) <= 3 and all(d.textlength(l, font=F) <= W * 0.58 for l in lineas):
+            break
+    paso = int(tam * 1.02)
+    y = (H - paso * len(lineas)) // 2 + 10
+    for i, ln in enumerate(lineas):
+        color = (255, 214, 92) if i == len(lineas) - 1 else (255, 255, 255)
+        d.text((56, y), ln, font=F, fill=color, stroke_width=7, stroke_fill=(10, 8, 18))
+        y += paso
+    # Barra de acento y marca
+    d.rounded_rectangle([56, y + 14, 56 + 190, y + 28], radius=7, fill=(255, 214, 92))
+    fm = mont(30, "Bold")
+    d.text((56, 40), marca, font=fm, fill=(255, 255, 255), stroke_width=3, stroke_fill=(10, 8, 18))
+    base.convert("RGB").save(ruta, quality=92)

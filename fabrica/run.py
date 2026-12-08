@@ -111,7 +111,8 @@ def main():
                 print(f"Acelerado x{k:.3f} para quedar bajo 15 min", flush=True)
             mini = os.path.join(a.salida, f"{a.canal}_{tema['id']}_miniatura.png")
             if a.canal in SIN_MAPA:
-                MED.miniatura_de_video(final, guion.get("titulo_miniatura") or guion.get("titulo_youtube") or tema["titulo"], marca, mini)
+                MED.miniatura_banco(guion, guion.get("titulo_miniatura") or guion.get("titulo_youtube") or tema["titulo"], marca, mini,
+                                    canal=a.canal, video=final)
             else:
                 mapa_largo.miniatura(guion, mini, marca=marca)
         if not largo and a.canal in REELS_FACEBOOK:

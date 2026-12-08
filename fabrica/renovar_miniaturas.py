@@ -35,6 +35,7 @@ def main():
         if not pl.get("nextPageToken"):
             break
         pagina = f"&pageToken={pl['nextPageToken']}"
+    ids = list(dict.fromkeys(ids))  # sin repetidos
     if a.video:
         ids = [a.video]
     hechas = set(api.banco_accion("miniaturas_hechas", canal=a.canal)["ids"])

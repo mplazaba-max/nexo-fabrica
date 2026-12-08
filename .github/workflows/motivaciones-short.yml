@@ -1,15 +1,7 @@
 name: Nexo Motivaciones · Shorts cada 2,5 horas
 
 on:
-  schedule:
-    # 7 Shorts al día (hora Ecuador): 06:37, 09:07, 11:37, 14:07, 16:37, 19:07 y 21:37
-    - cron: "37 11 * * *"
-    - cron: "7 14 * * *"
-    - cron: "37 16 * * *"
-    - cron: "7 19 * * *"
-    - cron: "37 21 * * *"
-    - cron: "7 0 * * *"
-    - cron: "37 2 * * *"
+  # Horario: lo dispara la tarea programada de Claude "Nexo Fábrica – Despachador" (el cron de GitHub se atrasaba hasta 10 horas)
   push:
     branches: [main]
     paths: ["disparar/motivaciones.txt"]   # Claude puede lanzar una corrida editando este archivo

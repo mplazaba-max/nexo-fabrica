@@ -1,8 +1,7 @@
 name: Nexo Motivaciones · Video largo diario
 
 on:
-  schedule:
-    - cron: "7 1 * * *"   # 20:07 Ecuador: se arma ~40 min y queda publicado cerca de las 21:00
+  # Horario: lo dispara la tarea programada de Claude "Nexo Fábrica – Despachador" (el cron de GitHub se atrasaba hasta 10 horas)
   push:
     branches: [main]
     paths: ["disparar/motivaciones-largo.txt"]

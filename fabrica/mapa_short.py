@@ -1,3 +1,4 @@
+import re
 """Receta: Short vertical con mapas (Atlas Latino)."""
 from PIL import Image, ImageDraw
 
@@ -10,7 +11,8 @@ def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO", medios=None):
     W = L["W"]
     escenas = guion["escenas"]
     caps = [c for e, (a, b) in zip(escenas, tiempos) for c in trozos(e["narracion"], a, b)]
-    titulo = (guion.get("titulo_pantalla") or "").upper()[:34]
+    # Sin emojis: la fuente no los dibuja y salen como cuadritos
+    titulo = " ".join(re.sub(r"[^\w\sáéíóúüñÁÉÍÓÚÜÑ.,;:¡!¿?«»\"'()\-–—]", "", (guion.get("titulo_pantalla") or "")).split()).upper()[:34]
     marca_txt = "   ".join(" ".join(p) for p in marca.split())
     F_TIT, F_MARCA, F_MINI = mont(46, "Black"), mont(28, "SemiBold"), mont(24, "Medium")
     dm = ImageDraw.Draw(Image.new("RGB", (8, 8)))

@@ -198,6 +198,7 @@ def destacado(img, texto, W, H, alfa, y):
     d = ImageDraw.Draw(img)
     F = mont(64 if W < H else 72, "Black")
     # La Reina-Valera 1909 escribe "á" y "ó" sueltas (ortografía antigua): en pantalla se ven como error
+    texto = " ".join(re.sub(r"[^\w\sáéíóúüñÁÉÍÓÚÜÑ.,;:¡!¿?«»\"'()\-–—]", "", texto).split())  # sin emojis
     texto = re.sub(r"\b([ÁÓ])\b", lambda m: {"Á": "A", "Ó": "O"}[m.group(1)], texto.upper())[:40]
     while d.textlength(texto, font=F) > W - 160 and F.size > 34:
         F = mont(F.size - 4, "Black")

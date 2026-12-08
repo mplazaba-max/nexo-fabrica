@@ -25,7 +25,8 @@ def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO", medios=None):
             lab, fb = "Comenta abajo", mont(40, "Black")
             d.rounded_rectangle([W / 2 - 230, 1690, W / 2 + 230, 1770], radius=40, fill=(255, 216, 110, A))
             d.text((W / 2 - d.textlength(lab, font=fb) / 2, 1708), lab, font=fb, fill=(20, 25, 40, A))
-        fuente = ("Mapas: Natural Earth · Imágenes: Pixabay" if medios and any(medios) else "Mapas: Natural Earth (dominio público)")
+        fuente = ("Imágenes creadas con IA · Nexo Motivaciones" if marca == "NEXO MOTIVACIONES" else
+                  "Mapas: Natural Earth · Imágenes: Pixabay" if medios and any(medios) else "Mapas: Natural Earth (dominio público)")
         d.text((W / 2 - d.textlength(fuente, font=F_MINI) / 2, 1820), fuente, font=F_MINI, fill=(160, 175, 200, 150))
 
     animar(escenas, tiempos, duracion, salida, L, encima, medios=medios)

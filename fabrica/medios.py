@@ -6,6 +6,7 @@ y se convierten en cuadros del tamaño del video.
 import hashlib
 import math
 import os
+import re
 import subprocess
 
 import numpy as np
@@ -196,7 +197,8 @@ def destacado(img, texto, W, H, alfa, y):
         return
     d = ImageDraw.Draw(img)
     F = mont(64 if W < H else 72, "Black")
-    texto = texto.upper()[:40]
+    # La Reina-Valera 1909 escribe "á" y "ó" sueltas (ortografía antigua): en pantalla se ven como error
+    texto = re.sub(r"\b([ÁÓ])\b", lambda m: {"Á": "A", "Ó": "O"}[m.group(1)], texto.upper())[:40]
     while d.textlength(texto, font=F) > W - 160 and F.size > 34:
         F = mont(F.size - 4, "Black")
     tw = d.textlength(texto, font=F)

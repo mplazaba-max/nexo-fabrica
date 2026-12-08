@@ -132,7 +132,8 @@ def main():
 
         tok = api.llamar("token", canal=a.canal)
         vid, priv = youtube.subir(final, tok["access_token"], guion.get("titulo_youtube") or tema["titulo"], desc,
-                                  guion.get("etiquetas"), privacidad=a.privacidad)
+                                  guion.get("etiquetas"), privacidad=a.privacidad,
+                                  sintetico=a.canal in SIN_MAPA)
         print(f"Subido: https://youtu.be/{vid} ({priv})", flush=True)
         if mini:
             try:

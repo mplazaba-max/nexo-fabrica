@@ -5,7 +5,7 @@ import os
 import requests
 
 
-def subir(ruta, access_token, titulo, descripcion, etiquetas, privacidad="private", categoria="27", idioma="es"):
+def subir(ruta, access_token, titulo, descripcion, etiquetas, privacidad="private", categoria="27", idioma="es", sintetico=False):
     meta = {
         "snippet": {
             "title": titulo[:100],
@@ -15,7 +15,8 @@ def subir(ruta, access_token, titulo, descripcion, etiquetas, privacidad="privat
             "defaultLanguage": idioma,
             "defaultAudioLanguage": idioma,
         },
-        "status": {"privacyStatus": privacidad, "selfDeclaredMadeForKids": False, "embeddable": True},
+        "status": {"privacyStatus": privacidad, "selfDeclaredMadeForKids": False, "embeddable": True,
+                   **({"containsSyntheticMedia": True} if sintetico else {})},  # aviso de contenido realista hecho con IA
     }
     tam = os.path.getsize(ruta)
     r = requests.post(

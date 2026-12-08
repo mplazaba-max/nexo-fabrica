@@ -55,7 +55,9 @@ def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO", medios=None):
             d.rounded_rectangle([W - tw - 96, 34, W - 40, 124], radius=22, fill=(255, 216, 110, int(235 * a)))
             d.text((W - tw - 68, 40), anio, font=F_ANIO, fill=(20, 25, 40, int(255 * a)))
         subtitulos(img, t, caps, L, dm)
-        d.text((W - 360, H - 32), ("Mapas: Natural Earth · Imágenes: Pixabay" if medios and any(medios) else "Mapas: Natural Earth (dominio público)"), font=F_MINI, fill=(160, 175, 200, 140))
+        cred = ("Imágenes creadas con IA · Nexo Motivaciones" if marca == "NEXO MOTIVACIONES" else
+                "Mapas: Natural Earth · Imágenes: Pixabay" if medios and any(medios) else "Mapas: Natural Earth (dominio público)")
+        d.text((W - 40 - d.textlength(cred, font=F_MINI), H - 32), cred, font=F_MINI, fill=(160, 175, 200, 140))
         # tarjeta de capítulo
         for k, j in enumerate(inicios):
             ini = (tiempos[j][0] - PAUSA_CAPITULO) if k > 0 else 0.0

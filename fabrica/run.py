@@ -18,6 +18,8 @@ MARCAS = {"atlas": "ATLAS LATINO", "negocios": "FERNANDO PLAZA", "motivaciones":
 SIN_MAPA = {"motivaciones"}
 VELOCIDAD = {"motivaciones": 0.9}   # voz más pausada
 PAUSA = {"motivaciones": 0.9}       # silencio entre frases (seg)
+PAUSA_SHORT = {"motivaciones": 0.55}  # en Shorts, menos silencio: los Shorts más vistos duran 11 a 51 s
+REELS_FACEBOOK = {"motivaciones"}  # sus Shorts también se publican como Reels en Facebook
 
 
 def preparar_guion_largo(tema, guion, local):
@@ -74,7 +76,7 @@ def main():
             voz = api.tts_a_archivo(e["narracion"], r, velocidad=VELOCIDAD.get(a.canal))
             rutas.append(r)
         print(f"Voz: {voz} · {len(rutas)} escenas", flush=True)
-        señal, tiempos, dur = audio.narracion(rutas, pausa=PAUSA.get(a.canal, 0.35), previas=previas, final=4.5 if largo else 1.4)
+        señal, tiempos, dur = audio.narracion(rutas, pausa=(PAUSA.get(a.canal, 0.35) if largo else PAUSA_SHORT.get(a.canal, PAUSA.get(a.canal, 0.35))), previas=previas, final=4.5 if largo else 1.4)
         wav = os.path.join(tmp, "audio.wav")
         audio.mezclar(señal, dur, wav, semilla=tema["id"])
 
@@ -112,6 +114,13 @@ def main():
                 MED.miniatura_de_video(final, guion.get("titulo_miniatura") or guion.get("titulo_youtube") or tema["titulo"], marca, mini)
             else:
                 mapa_largo.miniatura(guion, mini, marca=marca)
+        if not largo and a.canal in REELS_FACEBOOK:
+            # Deja el video y su texto listos para la tarea que lo publica como Reel en Facebook
+            import json as _json
+            with open(os.path.join(a.salida, "reel.json"), "w", encoding="utf-8") as f:
+                _json.dump({"tema_id": tema["id"], "canal": a.canal, "video": os.path.basename(final),
+                            "titulo": guion.get("titulo_youtube") or tema["titulo"], "descripcion": desc,
+                            "etiquetas": guion.get("etiquetas") or []}, f, ensure_ascii=False)
         if a.sin_subir or a.guion_local:
             # Modo entrega: deja título, descripción y etiquetas listos para copiar al subir a mano
             with open(os.path.join(a.salida, "descripcion.txt"), "w", encoding="utf-8") as f:

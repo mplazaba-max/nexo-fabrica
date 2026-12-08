@@ -1,8 +1,15 @@
-name: Nexo Motivaciones · Short diario
+name: Nexo Motivaciones · Shorts cada 2,5 horas
 
 on:
   schedule:
-    - cron: "17 13 * * *"   # 08:17 Ecuador, todos los días
+    # 7 Shorts al día (hora Ecuador): 06:37, 09:07, 11:37, 14:07, 16:37, 19:07 y 21:37
+    - cron: "37 11 * * *"
+    - cron: "7 14 * * *"
+    - cron: "37 16 * * *"
+    - cron: "7 19 * * *"
+    - cron: "37 21 * * *"
+    - cron: "7 0 * * *"
+    - cron: "37 2 * * *"
   push:
     branches: [main]
     paths: ["disparar/motivaciones.txt"]   # Claude puede lanzar una corrida editando este archivo
@@ -67,6 +74,15 @@ jobs:
           TAG="short-tema-$ID-${{ github.run_id }}"
           gh release create "$TAG" salida/*.mp4 salida/*.png salida/descripcion.txt --title "Nexo Motivaciones · tema $ID" --notes-file salida/descripcion.txt 2>/dev/null || gh release create "$TAG" salida/*.mp4 salida/descripcion.txt --title "Nexo Motivaciones · short · tema $ID" --notes-file salida/descripcion.txt
           python -c "from fabrica import api; api.llamar('reportar', tema_id=$ID, ok=True, enlace='https://github.com/${{ github.repository }}/releases/tag/$TAG')"
+
+      - name: Guardar el Reel para Facebook
+        if: success() && hashFiles('salida/reel.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ID=$(python -c "import json;print(json.load(open('salida/reel.json'))['tema_id'])")
+          gh release create "reel-motivaciones-$ID-${{ github.run_id }}" salida/*.mp4 salida/reel.json --prerelease \
+            --title "Reel Nexo Motivaciones · tema $ID" --notes "Pendiente de publicar como Reel en Facebook (lo hace la tarea programada)."
 
       - name: Guardar copia del video (7 días)
         if: always()

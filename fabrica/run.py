@@ -81,7 +81,7 @@ def main():
         mudo = os.path.join(tmp, "mudo.mp4")
         marca = MARCAS.get(a.canal, a.canal.upper())
         from . import medios as MED
-        lista_medios = MED.preparar(escenas, vertical=not largo, sin_mapa=a.canal in SIN_MAPA)
+        lista_medios = MED.preparar(escenas, vertical=not largo, sin_mapa=a.canal in SIN_MAPA, canal=a.canal)
         (mapa_largo.render if largo else mapa_short.render)(guion, tiempos, dur, mudo, marca=marca, medios=lista_medios)
         final = os.path.join(a.salida, f"{a.canal}_{a.formato}_{tema['id']}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", mudo, "-i", wav, "-map", "0:v", "-map", "1:a",

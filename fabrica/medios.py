@@ -20,13 +20,50 @@ CACHE = os.path.expanduser("~/.cache/nexo-fabrica/medios")
 RELLENO = ["jesus christ", "cross sunset", "bible reading candle", "praying hands bible", "shepherd with sheep",
            "jerusalem old city", "church cross light", "jesus praying", "light through clouds", "sea of galilee"]
 
+# Canales con banco de imágenes propias (Google Flow) en Supabase: tabla fabrica_banco
+CANALES_BANCO = {"motivaciones"}
 
-def preparar(escenas, vertical=True, sin_mapa=False):
+
+def _del_banco(q, vertical, usados, canal):
+    """Imagen propia del banco (Google Flow) que calce con la búsqueda; None si no hay."""
+    try:
+        r = api.banco(canal=canal, buscar=q, vertical=vertical, excluir=sorted(usados))
+    except Exception as ex:
+        print(f"Banco no disponible: {ex}", flush=True)
+        return None
+    for m in r.get("resultados", []):
+        if m["url"] in usados:
+            continue
+        ruta = os.path.join(CACHE, hashlib.md5(m["url"].encode()).hexdigest() + ".jpg")
+        try:
+            if not os.path.exists(ruta):
+                d = requests.get(m["url"], timeout=120)
+                d.raise_for_status()
+                with open(ruta, "wb") as f:
+                    f.write(d.content)
+            usados.add(m["url"])
+            return (ruta, "foto")
+        except Exception as ex:
+            print(f"Banco: no se pudo bajar {m['url']}: {ex}", flush=True)
+    return None
+
+
+def preparar(escenas, vertical=True, sin_mapa=False, canal=None):
     """Para cada escena con "visual" de stock, busca y descarga el medio. Devuelve lista paralela (ruta, tipo) o None.
-    sin_mapa=True (canales sin mapas, ej. motivaciones): toda escena queda con imagen; si falta, se usa un paisaje sereno."""
+    sin_mapa=True (canales sin mapas, ej. motivaciones): toda escena queda con imagen; si falta, se usa un paisaje sereno.
+    Si el canal tiene banco propio (imágenes de Jesús hechas en Google Flow), se usan primero; Pixabay queda de respaldo."""
     os.makedirs(CACHE, exist_ok=True)
     usados, salida = set(), []
+    banco_n = 0
     for e in escenas:
+        v0 = e.get("visual") or {}
+        q0 = (v0.get("buscar") or "").strip() if isinstance(v0, dict) else ""
+        if canal in CANALES_BANCO:
+            propio = _del_banco(q0 or RELLENO[len(salida) % len(RELLENO)], vertical, usados, canal)
+            if propio:
+                salida.append(propio)
+                banco_n += 1
+                continue
         v = e.get("visual") or {}
         q = (v.get("buscar") or "").strip() if isinstance(v, dict) else ""
         if not q and sin_mapa:
@@ -61,7 +98,7 @@ def preparar(escenas, vertical=True, sin_mapa=False):
             if not x and validos:
                 salida[i] = next((salida[j] for j in range(i - 1, -1, -1) if salida[j]), validos[0])
     n = sum(1 for s in salida if s)
-    print(f"Medios de stock: {n}/{len(escenas)} escenas", flush=True)
+    print(f"Medios: {n}/{len(escenas)} escenas ({banco_n} del banco propio)", flush=True)
     return salida
 
 

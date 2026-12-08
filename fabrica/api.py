@@ -19,6 +19,17 @@ def llamar(accion: str, **datos):
     return d
 
 
+URL_BANCO = os.environ.get("FABRICA_BANCO_URL", "https://mgznfdccbhamwbosetmp.supabase.co/functions/v1/fabrica-banco")
+
+
+def banco(**datos):
+    """Banco de imágenes propias (Google Flow) — mismo token de la fábrica."""
+    r = requests.post(URL_BANCO, json={"accion": "buscar", **datos},
+                      headers={"x-fabrica-token": os.environ["FABRICA_TOKEN"]}, timeout=60)
+    r.raise_for_status()
+    return r.json()
+
+
 def tts_a_archivo(texto: str, ruta: str, voz: str | None = None, velocidad: float | None = None) -> str:
     """Genera la narración con Google TTS (vía la API) y la guarda como MP3."""
     if os.environ.get("TTS_LOCAL"):  # solo para pruebas fuera de GitHub

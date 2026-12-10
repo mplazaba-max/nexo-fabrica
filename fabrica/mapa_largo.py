@@ -83,34 +83,90 @@ def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO", medios=None):
     animar(escenas, tiempos, duracion, salida, L, encima, medios=medios)
 
 
-def miniatura(guion, ruta, marca="ATLAS LATINO"):
-    """Miniatura 1280x720: mapa + resaltado + título grande."""
-    L = dict(HORIZONTAL, W=1280, H=720, top=0, bot=720, wfrac=0.62, et_tam=26)
-    escenas, _ = aplanar(guion)
+def _foto_fondo(guion):
+    """Foto real del lugar (Pixabay) para el fondo de la miniatura; None si no hay."""
+    import io, requests
+    from . import api
+    for q in [guion.get("visual_miniatura"), "landscape aerial view"]:
+        if not q:
+            continue
+        try:
+            r = api.llamar("media", buscar=q, tipo="foto", vertical=False)
+            for m in r.get("resultados", [])[:3]:
+                d = requests.get(m["url"], timeout=60)
+                if d.ok:
+                    return Image.open(io.BytesIO(d.content)).convert("RGB")
+        except Exception as ex:
+            print(f"Miniatura: sin foto de fondo ({ex})", flush=True)
+    return None
+
+
+def _mapa_tarjeta(guion, w, h):
+    """El mapa con la zona resaltada, como tarjeta (w x h)."""
+    L = dict(HORIZONTAL, W=w, H=h, top=0, bot=h, wfrac=0.9, et_tam=20)
+    escenas, _ = aplanar(guion) if guion.get("capitulos") else (guion.get("escenas") or [], [])
     caja = guion.get("caja_miniatura") or (escenas[0]["caja"] if escenas else [-90, -30, -60, 15])
     res = guion.get("resaltar_miniatura") or (escenas[0].get("resaltar") if escenas else [])
     M = Mapa([{"resaltar": res}], L)
-    caja_aj = M.ajustar(caja)
-    # desplazar el mapa a la derecha para dejar el texto a la izquierda
-    ancho = caja_aj[2] - caja_aj[0]
-    caja_aj = (caja_aj[0] - ancho * 0.28, caja_aj[1], caja_aj[2] - ancho * 0.28, caja_aj[3])
-    img, d = M.dibujar(caja_aj, [(M.areas({"resaltar": res}), PALETA["oro"], 1.0)])
-    sombra = Image.new("RGBA", img.size, (0, 0, 0, 0)); ds = ImageDraw.Draw(sombra)
-    for x in range(0, 760, 4):
-        ds.rectangle([x, 0, x + 4, 720], fill=(4, 8, 18, int(230 * (1 - x / 760))))
-    img.alpha_composite(sombra)
-    d = ImageDraw.Draw(img)
-    titulo = (guion.get("titulo_miniatura") or "").upper()
-    F = mont(92, "Black")
-    lines = wrap(titulo, F, 640, d)
-    while len(lines) > 3 and F.size > 60:
-        F = mont(F.size - 8, "Black"); lines = wrap(titulo, F, 640, d)
-    y = 360 - len(lines) * F.size * 0.55
-    for l_ in lines[:4]:
-        for dx, dy in ((4, 4), (-2, 2)):
-            d.text((60 + dx, y + dy), l_, font=F, fill=(0, 0, 0, 200))
-        d.text((60, y), l_, font=F, fill=(255, 255, 255))
-        y += F.size * 1.08
-    d.rounded_rectangle([60, 600, 60 + d.textlength(marca, font=mont(28, "Bold")) + 40, 652], radius=24, fill=(255, 216, 110))
-    d.text((80, 609), marca, font=mont(28, "Bold"), fill=(20, 25, 40))
-    img.convert("RGB").save(ruta, "PNG")
+    img, _ = M.dibujar(M.ajustar(caja), [(M.areas({"resaltar": res}), PALETA["oro"], 1.0)])
+    return img
+
+
+def miniatura(guion, ruta, marca="ATLAS LATINO", fondo=None):
+    """Miniatura 1280x720 con gancho: foto real del lugar de fondo, el mapa como tarjeta inclinada a la derecha,
+    texto enorme (2 a 4 palabras) con la última línea en amarillo, y una flecha roja hacia el mapa."""
+    from PIL import ImageEnhance
+    W, H = 1280, 720
+    foto = fondo if fondo is not None else _foto_fondo(guion)
+    if foto is not None:
+        s = max(W / foto.width, H / foto.height)
+        foto = foto.resize((int(foto.width * s) + 1, int(foto.height * s) + 1), Image.LANCZOS)
+        x0, y0 = (foto.width - W) // 2, (foto.height - H) // 2
+        base = foto.crop((x0, y0, x0 + W, y0 + H))
+        base = ImageEnhance.Contrast(ImageEnhance.Color(base).enhance(1.25)).enhance(1.15).convert("RGBA")
+    else:
+        base = _mapa_tarjeta(guion, W, H).convert("RGBA").filter(ImageFilter.GaussianBlur(3))
+    # Oscurecer la izquierda para el texto
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dc = ImageDraw.Draw(capa)
+    for x in range(W):
+        dc.line([(x, 0), (x, H)], fill=(5, 8, 18, int(225 * max(0.0, 1 - x / (W * 0.66)) ** 1.2)))
+    base.alpha_composite(capa)
+    # Tarjeta del mapa, inclinada, con borde blanco y sombra
+    tw, th = 470, 400
+    mapa = _mapa_tarjeta(guion, tw, th).convert("RGBA")
+    marco = Image.new("RGBA", (tw + 16, th + 16), (255, 255, 255, 255)); marco.paste(mapa, (8, 8))
+    marco = marco.rotate(-4, expand=True, resample=Image.BICUBIC)
+    sombra = Image.new("RGBA", marco.size, (0, 0, 0, 0))
+    sombra.paste((0, 0, 0, 170), (0, 0) + marco.size, marco.split()[3])
+    sombra = sombra.filter(ImageFilter.GaussianBlur(14))
+    mx, my = W - marco.width - 40, (H - marco.height) // 2 + 10
+    base.alpha_composite(sombra, (mx + 10, my + 16)); base.alpha_composite(marco, (mx, my))
+    d = ImageDraw.Draw(base)
+    # Texto gancho
+    palabras = (guion.get("titulo_miniatura") or "").upper().replace(":", "").split()
+    for tam in (150, 132, 116, 102, 90, 78, 66):
+        F = mont(tam, "Black")
+        lineas, act = [], ""
+        for w in palabras:
+            if act and d.textlength(f"{act} {w}", font=F) > 640:
+                lineas.append(act); act = w
+            else:
+                act = f"{act} {w}".strip()
+        lineas.append(act)
+        if len(lineas) <= 3 and all(d.textlength(l, font=F) <= 660 for l in lineas):
+            break
+    paso = int(tam * 1.0)
+    y = (H - paso * len(lineas)) // 2
+    for k, ln in enumerate(lineas):
+        color = (255, 214, 60) if k == len(lineas) - 1 else (255, 255, 255)
+        d.text((48, y), ln, font=F, fill=color, stroke_width=8, stroke_fill=(5, 6, 14))
+        y += paso
+    # Flecha roja del texto hacia el mapa
+    ax0, ay, ax1 = 48 + 640 - 40, H // 2 + 150, mx + 20
+    if ax1 > ax0 + 40:
+        d.line([(ax0, ay), (ax1 - 30, ay - 40)], fill=(235, 40, 40), width=16)
+        d.polygon([(ax1, ay - 52), (ax1 - 46, ay - 60), (ax1 - 26, ay - 18)], fill=(235, 40, 40))
+    fm = mont(30, "Bold")
+    d.rounded_rectangle([48, 40, 48 + d.textlength(marca, font=fm) + 40, 92], radius=24, fill=(255, 214, 60))
+    d.text((68, 49), marca, font=fm, fill=(15, 18, 30))
+    base.convert("RGB").save(ruta, "PNG")

@@ -1,0 +1,57 @@
+name: Así Pasa Toons · Shorts
+
+on:
+  schedule:
+    - cron: "37 17 * * *"   # 12:37 Ecuador
+    - cron: "37 0 * * *"    # 19:37 Ecuador
+  push:
+    branches: [main]
+    paths: ["disparar/toons.txt"]
+  workflow_dispatch:
+    inputs:
+      tema_id:
+        required: false
+      privacidad:
+        required: false
+        default: "public"
+
+concurrency:
+  group: toons
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2-dev pkg-config
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Caché de tipografías
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/nexo-fabrica
+          key: nexo-fabrica-datos-v1
+      - name: Producir y subir el sketch
+        env:
+          FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
+          PRIVACIDAD: ${{ inputs.privacidad || 'public' }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.tema_id }}" ]; then ARGS="--tema-id ${{ inputs.tema_id }}"; fi
+          if [ "${{ github.event_name }}" = "push" ]; then P=$(grep -oP "^privacidad=\K\w+" disparar/toons.txt || true); if [ -n "$P" ]; then export PRIVACIDAD=$P; fi; T=$(grep -oP "^tema=\K\d+" disparar/toons.txt || true); if [ -n "$T" ]; then ARGS="--tema-id $T"; fi; fi
+          python -m fabrica.toons_run $ARGS
+      - name: Guardar copia (7 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-toons
+          path: salida/*.mp4
+          retention-days: 7
+          if-no-files-found: ignore

@@ -87,6 +87,18 @@ def _foto_fondo(guion):
     """Foto real del lugar (Pixabay) para el fondo de la miniatura; None si no hay."""
     import io, requests
     from . import api
+    from .medios import _sin_tildes
+    # Primero el banco propio de Atlas (próceres y escenas históricas hechas en Flow)
+    try:
+        q = _sin_tildes(f"{guion.get('titulo_youtube', '')} {guion.get('titulo_miniatura', '')} {guion.get('visual_miniatura', '')}")
+        r = api.banco(canal="atlas", buscar=q, vertical=False)
+        for m in r.get("resultados", [])[:2]:
+            if m.get("score", 0) >= 2:
+                d = requests.get(m["url"], timeout=60)
+                if d.ok:
+                    return Image.open(io.BytesIO(d.content)).convert("RGB")
+    except Exception as ex:
+        print(f"Miniatura: banco no disponible ({ex})", flush=True)
     for q in [guion.get("visual_miniatura"), "landscape aerial view"]:
         if not q:
             continue

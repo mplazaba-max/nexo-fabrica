@@ -23,17 +23,25 @@ RELLENO = ["jesus christ", "cross sunset", "bible reading candle", "praying hand
 
 # Canales con banco de imágenes propias (Google Flow) en Supabase: tabla fabrica_banco
 CANALES_BANCO = {"motivaciones"}
+# Canales con mapas que mezclan imágenes propias (próceres, escenas históricas hechas en Flow) cuando la narración las nombra
+CANALES_BANCO_MIXTO = {"atlas"}
 
 
-def _del_banco(q, vertical, usados, canal):
+def _sin_tildes(t):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", t or "") if unicodedata.category(c) != "Mn")
+
+
+def _del_banco(q, vertical, usados, canal, min_score=1):
     """Imagen propia del banco (Google Flow) que calce con la búsqueda; None si no hay."""
+    q = _sin_tildes(q)
     try:
         r = api.banco(canal=canal, buscar=q, vertical=vertical, excluir=sorted(usados))
     except Exception as ex:
         print(f"Banco no disponible: {ex}", flush=True)
         return None
     for m in r.get("resultados", []):
-        if m["url"] in usados:
+        if m["url"] in usados or m.get("score", 1) < min_score:
             continue
         ruta = os.path.join(CACHE, hashlib.md5(m["url"].encode()).hexdigest() + ".jpg")
         try:
@@ -65,6 +73,17 @@ def preparar(escenas, vertical=True, sin_mapa=False, canal=None):
                 salida.append(propio)
                 banco_n += 1
                 continue
+        if canal in CANALES_BANCO_MIXTO:
+            # Mezcla: imagen propia si la escena la pide o si la narración nombra a un personaje/escena del banco,
+            # sin dos imágenes seguidas y sin pasar del 45% de las escenas (el mapa sigue siendo protagonista)
+            prev_img = bool(salida) and salida[-1] is not None
+            if not prev_img and banco_n < 0.45 * len(escenas):
+                texto = f"{q0} {e.get('narracion', '')} {e.get('destacado') or ''}"
+                propio = _del_banco(texto, vertical, usados, canal, min_score=3)
+                if propio:
+                    salida.append(propio)
+                    banco_n += 1
+                    continue
         v = e.get("visual") or {}
         q = (v.get("buscar") or "").strip() if isinstance(v, dict) else ""
         if not q and sin_mapa:

@@ -109,7 +109,14 @@ class Mapa:
             lon_a = cx - (W / 2) / sc; lon_b = cx + (W / 2) / sc
             lat_a = cy + self.map_cy / sc; lat_b = cy - (H - self.map_cy) / sc
             box = ((lon_a + 180) * ppd, (90 - lat_a) * ppd, (lon_b + 180) * ppd, (90 - lat_b) * ppd)
-            fondo = rel.resize((W, H), Image.BILINEAR, box=box)
+            # recorte dentro de la imagen; lo que caiga fuera del mundo queda color océano
+            cb = (max(0.0, box[0]), max(0.0, box[1]), min(float(rel.width), box[2]), min(float(rel.height), box[3]))
+            fondo = Image.new("RGB", (W, H), (70, 96, 120))
+            if cb[2] > cb[0] + 1 and cb[3] > cb[1] + 1:
+                fx = W / (box[2] - box[0]); fy = H / (box[3] - box[1])
+                dx0, dy0 = int(round((cb[0] - box[0]) * fx)), int(round((cb[1] - box[1]) * fy))
+                dw, dh = max(1, int(round((cb[2] - cb[0]) * fx))), max(1, int(round((cb[3] - cb[1]) * fy)))
+                fondo.paste(rel.resize((dw, dh), Image.BILINEAR, box=cb), (dx0, dy0))
             fondo = Image.eval(fondo, lambda v: int(v * 0.82))
             arr = np.dstack([np.asarray(fondo)[:, :, ::-1], np.full((H, W), 255, np.uint8)]).copy()
             surf = cairo.ImageSurface.create_for_data(memoryview(arr), cairo.FORMAT_ARGB32, W, H)

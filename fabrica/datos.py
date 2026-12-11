@@ -63,3 +63,30 @@ def provincias(codigos_pais: set[str]):
                 if nom:
                     out[(p["adm0_a3"], normalizar(nom))] = r
     return out
+
+
+_RELIEVE = None
+
+
+def relieve():
+    """Relieve sombreado a color de Natural Earth I (dominio público), 10800x5400 (30 px por grado). None si no se pudo bajar."""
+    global _RELIEVE
+    if _RELIEVE is not None:
+        return _RELIEVE or None
+    try:
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        ruta = os.path.join(CACHE, "ne1_50m_sr_w.jpg")
+        if not os.path.exists(ruta):
+            import io, zipfile
+            os.makedirs(CACHE, exist_ok=True)
+            r = requests.get("https://naciscdn.org/naturalearth/50m/raster/NE1_50M_SR_W.zip", timeout=600)
+            r.raise_for_status()
+            z = zipfile.ZipFile(io.BytesIO(r.content))
+            tif = next(n for n in z.namelist() if n.lower().endswith(".tif"))
+            Image.open(io.BytesIO(z.read(tif))).convert("RGB").save(ruta, quality=92)
+        _RELIEVE = Image.open(ruta).convert("RGB")
+    except Exception as ex:
+        print(f"Relieve no disponible ({ex}); se usa el mapa plano", flush=True)
+        _RELIEVE = False
+    return _RELIEVE or None

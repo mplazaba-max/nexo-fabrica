@@ -102,10 +102,27 @@ class Mapa:
         vis = (izq - 3, aba - 3, der + 3, arr + 3)
         paso = 1 if sc > 60 else (2 if sc > 20 else 4)
 
-        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(surf)
-        g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, 0.03, 0.06, 0.13); g.add_color_stop_rgb(1, 0.05, 0.12, 0.22)
-        cr.set_source(g); cr.paint()
-        cr.save(); cr.rectangle(0, L["top"], W, self.map_h); cr.clip()
+        rel = datos.relieve()
+        if rel is not None:
+            # Fondo tipo satélite: relieve sombreado de Natural Earth (misma proyección lon/lat que el mapa), a pantalla completa
+            ppd = rel.width / 360.0
+            lon_a = cx - (W / 2) / sc; lon_b = cx + (W / 2) / sc
+            lat_a = cy + self.map_cy / sc; lat_b = cy - (H - self.map_cy) / sc
+            box = ((lon_a + 180) * ppd, (90 - lat_a) * ppd, (lon_b + 180) * ppd, (90 - lat_b) * ppd)
+            fondo = rel.resize((W, H), Image.BILINEAR, box=box)
+            fondo = Image.eval(fondo, lambda v: int(v * 0.82))
+            arr = np.dstack([np.asarray(fondo)[:, :, ::-1], np.full((H, W), 255, np.uint8)]).copy()
+            surf = cairo.ImageSurface.create_for_data(memoryview(arr), cairo.FORMAT_ARGB32, W, H)
+            self._arr_ref = arr
+        else:
+            surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+        cr = cairo.Context(surf)
+        if rel is None:
+            g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, 0.03, 0.06, 0.13); g.add_color_stop_rgb(1, 0.05, 0.12, 0.22)
+            cr.set_source(g); cr.paint()
+        cr.save()
+        if rel is None:
+            cr.rectangle(0, L["top"], W, self.map_h); cr.clip()
         grid = 10 if sc < 40 else (5 if sc < 120 else 1)
         cr.set_source_rgba(0.5, 0.7, 1, 0.08); cr.set_line_width(1)
         for lon in range(int(vis[0] // grid * grid), int(vis[2]) + grid, grid):
@@ -126,14 +143,22 @@ class Mapa:
 
         for an in self.TODOS:
             trazar(an)
-        cr.set_source_rgb(*BASE); cr.fill_preserve(); cr.set_source_rgba(0.45, 0.55, 0.7, 0.55); cr.set_line_width(1.2); cr.stroke()
+        if rel is None:
+            cr.set_source_rgb(*BASE); cr.fill_preserve(); cr.set_source_rgba(0.45, 0.55, 0.7, 0.55); cr.set_line_width(1.2); cr.stroke()
+        else:  # sobre el relieve solo las fronteras, finas y claras
+            cr.set_source_rgba(1, 1, 1, 0.55); cr.set_line_width(1.6); cr.stroke()
         for areas_, col, alfa in capas:
             if alfa <= 0.01:
                 continue
             for an in areas_:
                 trazar(an)
-                cr.set_source_rgba(*col, 0.92 * alfa); cr.fill_preserve()
-                cr.set_source_rgba(0.04, 0.07, 0.13, 0.8 * alfa); cr.set_line_width(1.4); cr.stroke()
+                if rel is None:
+                    cr.set_source_rgba(*col, 0.92 * alfa); cr.fill_preserve()
+                    cr.set_source_rgba(0.04, 0.07, 0.13, 0.8 * alfa); cr.set_line_width(1.4); cr.stroke()
+                else:  # resaltado translúcido con borde brillante (se ve el relieve debajo)
+                    cr.set_source_rgba(*col, 0.55 * alfa); cr.fill_preserve()
+                    cr.set_source_rgba(*col, 0.35 * alfa); cr.set_line_width(14); cr.stroke_preserve()
+                    cr.set_source_rgba(1, 1, 1, 0.95 * alfa); cr.set_line_width(3.2); cr.stroke()
         ex = extras or {}
         ae = ex.get("alfa", 1.0)
         ln = ex.get("linea")
@@ -281,5 +306,6 @@ def subtitulos(img, t, caps, L, dm):
             for k, l_ in enumerate(lines):
                 xx = W / 2 - dl.textlength(l_, font=F) / 2
                 dl.text((xx + 3, top + k * lh + 4), l_, font=F, fill=(0, 0, 0, int(200 * al)))
-                dl.text((xx, top + k * lh), l_, font=F, fill=(255, 255, 255, int(255 * al)))
+                dl.text((xx, top + k * lh), l_, font=F, fill=(255, 255, 255, int(255 * al)),
+                        stroke_width=0 if L["cap_fondo"] else 6, stroke_fill=(5, 6, 12, int(255 * al)))
             img.alpha_composite(lay)

@@ -18,9 +18,28 @@ def render(guion, tiempos, duracion, salida, marca="ATLAS LATINO", medios=None):
     dm = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     fz = F_TIT if dm.textlength(titulo, font=F_TIT) < W - 80 else mont(36, "Black")
 
+    # Cabecera fija y enorme (como los Shorts que explotan): cualquier cuadro sirve de miniatura en el feed
+    F_CAB = mont(78, "Black")
+    pal, lineas, act = titulo.split(), [], ""
+    for tam in (84, 76, 68, 60):
+        F_CAB = mont(tam, "Black"); lineas, act = [], ""
+        for w in pal:
+            if act and dm.textlength(f"{act} {w}", font=F_CAB) > W - 90:
+                lineas.append(act); act = w
+            else:
+                act = f"{act} {w}".strip()
+        if act:
+            lineas.append(act)
+        if len(lineas) <= 2:
+            break
+
     def encima(img, d, t, i):
-        d.text((W / 2 - d.textlength(marca_txt, font=F_MARCA) / 2, 140), marca_txt, font=F_MARCA, fill=(180, 210, 255, 220))
-        d.text((W / 2 - d.textlength(titulo, font=fz) / 2, 194), titulo, font=fz, fill=(255, 255, 255))
+        d.text((W / 2 - d.textlength(marca_txt, font=F_MINI) / 2, 92), marca_txt, font=F_MINI, fill=(255, 255, 255, 200))
+        y = 140
+        for k, ln in enumerate(lineas[:2]):
+            col = (255, 214, 60) if k == len(lineas[:2]) - 1 else (255, 255, 255)
+            d.text((W / 2 - d.textlength(ln, font=F_CAB) / 2, y), ln, font=F_CAB, fill=col, stroke_width=7, stroke_fill=(8, 10, 18))
+            y += int(F_CAB.size * 1.08)
         subtitulos(img, t, caps, L, dm)
         if i == len(escenas) - 1:
             A = int(255 * ease((t - tiempos[i][0]) / 0.6))

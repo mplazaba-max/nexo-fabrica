@@ -18,7 +18,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/nexo-fabrica
-          key: nexo-fabrica-datos-v1
+          key: nexo-fabrica-datos-v2
       - run: PYTHONPATH=. python tools/vista.py
       - name: Guardar cuadros en la rama vistas
         run: |

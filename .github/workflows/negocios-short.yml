@@ -45,7 +45,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/nexo-fabrica
-          key: nexo-fabrica-datos-v1
+          key: nexo-fabrica-datos-v2
 
       - name: Producir y subir el Short
         env:

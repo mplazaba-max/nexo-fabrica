@@ -161,10 +161,10 @@ def cara(img):
     try:
         import cv2
         g = np.asarray(img.convert("L"))
-        k = 640 / max(g.shape)
-        peq = cv2.resize(g, (int(g.shape[1] * k), int(g.shape[0] * k)))
+        k = 1100 / max(g.shape)
+        peq = cv2.equalizeHist(cv2.resize(g, (int(g.shape[1] * k), int(g.shape[0] * k))))
         det = cv2.CascadeClassifier(os.path.join(os.path.dirname(__file__), "modelos", "haarcascade_frontalface_default.xml"))
-        caras = det.detectMultiScale(peq, scaleFactor=1.1, minNeighbors=6, minSize=(40, 40))
+        caras = det.detectMultiScale(peq, scaleFactor=1.08, minNeighbors=4, minSize=(28, 28))
         if len(caras) == 0:
             return None
         x, y, w, h = max(caras, key=lambda c: c[2] * c[3])
@@ -212,7 +212,16 @@ class Fuente:
         else:
             cx, cy = f.width / 2 + (u - 0.5) * (f.width - cw) * 0.5, f.height / 2
         caja = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
-        return f.resize((W, H), Image.BILINEAR, box=caja).convert("RGBA")
+        img = f.resize((W, H), Image.BILINEAR, box=caja)
+        if not self.cara and H > W:
+            # Sin rostro detectado (pinturas, cuerpo entero): bajar la imagen para que la cabeza no quede bajo el título;
+            # arriba, la misma imagen difuminada y oscurecida
+            off = int(H * 0.15)
+            fondo = img.resize((W // 8, H // 8)).filter(ImageFilter.GaussianBlur(3)).resize((W, H))
+            fondo = Image.eval(fondo, lambda v: int(v * 0.55))
+            fondo.paste(img, (0, off))
+            img = fondo
+        return img.convert("RGBA")
 
     def cerrar(self):
         if self.tipo == "video":

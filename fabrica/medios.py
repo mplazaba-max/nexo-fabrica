@@ -156,6 +156,24 @@ def miniatura_de_video(video, titulo, marca, ruta):
     os.remove(tmp)
 
 
+def cara(img):
+    """Centro (x, y) del rostro más grande de la imagen, o None. OpenCV (Haar), rápido y sin internet."""
+    try:
+        import cv2
+        g = np.asarray(img.convert("L"))
+        k = 640 / max(g.shape)
+        peq = cv2.resize(g, (int(g.shape[1] * k), int(g.shape[0] * k)))
+        det = cv2.CascadeClassifier(os.path.join(os.path.dirname(__file__), "modelos", "haarcascade_frontalface_default.xml"))
+        caras = det.detectMultiScale(peq, scaleFactor=1.1, minNeighbors=6, minSize=(40, 40))
+        if len(caras) == 0:
+            return None
+        x, y, w, h = max(caras, key=lambda c: c[2] * c[3])
+        return ((x + w / 2) / k, (y + h / 2) / k)
+    except Exception as ex:
+        print(f"Detector de rostros no disponible ({ex})", flush=True)
+        return None
+
+
 class Fuente:
     """Entrega cuadros RGBA (W×H) de un video o foto, recortados al formato del video."""
 
@@ -171,6 +189,8 @@ class Fuente:
             # 12% más grande para el movimiento lento (efecto Ken Burns)
             s = max(W * 1.12 / im.width, H * 1.12 / im.height)
             self.foto = im.resize((int(im.width * s) + 1, int(im.height * s) + 1), Image.LANCZOS)
+            # Si hay un rostro, el encuadre lo deja en la franja central libre (los textos van arriba y abajo)
+            self.cara = cara(self.foto)
 
     def cuadro(self, u):
         """u = avance 0..1 dentro de la escena."""
@@ -183,7 +203,14 @@ class Fuente:
         f = self.foto
         z = 1.0 + 0.10 * u
         cw, ch = W * 1.12 / z, H * 1.12 / z
-        cx, cy = f.width / 2 + (u - 0.5) * (f.width - cw) * 0.5, f.height / 2
+        if self.cara:
+            fx, fy = self.cara
+            # cara en el 46% de la altura (vertical) / 42% (horizontal), centrada a lo ancho, sin salirse de la foto
+            obj = 0.46 if H > W else 0.42
+            cx = min(max(fx, cw / 2), f.width - cw / 2)
+            cy = min(max(fy + (0.5 - obj) * ch, ch / 2), f.height - ch / 2)
+        else:
+            cx, cy = f.width / 2 + (u - 0.5) * (f.width - cw) * 0.5, f.height / 2
         caja = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
         return f.resize((W, H), Image.BILINEAR, box=caja).convert("RGBA")
 

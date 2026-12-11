@@ -1,13 +1,15 @@
-"""Vista previa del estilo de mapas (sin voz): renderiza 2 Shorts de muestra y guarda cuadros PNG en vistas/."""
-import os, subprocess
-from fabrica import mapa_short
+"""Vista previa del estilo (sin voz): cuadros PNG en la rama vistas."""
+import os, subprocess, requests
+from fabrica import mapa_short, medios as M
+from PIL import Image
 os.makedirs("vistas", exist_ok=True)
-G = [
- {'titulo_pantalla': 'EL MÁS FUERTE: 9,5', 'escenas': [{'narracion': 'El terremoto más fuerte jamás medido no fue en Japón: fue en Chile.', 'caja': [-82, -46, -58, -14], 'resaltar': [{'pais': 'CHL'}], 'color': 'rojo', 'destacado': '9,5 GRADOS', 'etiquetas': [{'texto': 'Valdivia', 'lon': -73.24, 'lat': -39.82}]}]},
- {'titulo_pantalla': 'ECUADOR: 4 MUNDOS EN UN PAÍS', 'escenas': [{'narracion': 'Ecuador cabe cuatro veces en Perú, pero tiene costa, Andes, Amazonía y Galápagos.', 'caja': [-82, -6, -74, 3], 'resaltar': [{'pais': 'ECU'}], 'color': 'oro', 'destacado': '4 MUNDOS', 'etiquetas': [{'texto': 'Quito', 'lon': -78.5, 'lat': -0.22}, {'texto': 'Guayaquil', 'lon': -79.9, 'lat': -2.19}]}]},
-]
-for k, g in enumerate(G):
-    mp4 = f"/tmp/v{k}.mp4"
-    mapa_short.render(g, [(0.3, 1.8)], 2.0, mp4)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", "1.5", "-i", mp4, "-frames:v", "1", "-vf", "scale=540:-1", f"vistas/short_{k}.png"], check=True)
+fotos = {"bolivar": "https://mgznfdccbhamwbosetmp.supabase.co/storage/v1/object/public/fabrica-banco/atlas/vertical/bolivar-1796880657115-d56c80f3.webp",
+         "manuela": "https://mgznfdccbhamwbosetmp.supabase.co/storage/v1/object/public/fabrica-banco/atlas/vertical/manuela-1796880725838-bff08018.webp"}
+for k, (n, u) in enumerate(fotos.items()):
+    ruta = f"/tmp/{n}.webp"; open(ruta, "wb").write(requests.get(u, timeout=60).content)
+    print(n, "cara:", M.cara(Image.open(ruta).convert("RGB")))
+    g = {"titulo_pantalla": "¿POR QUÉ BOLIVIA SE LLAMA ASÍ?", "escenas": [{"narracion": "Este hombre liberó cinco países y uno lleva su nombre.", "caja": [-80, -25, -55, 12], "resaltar": [{"pais": "BOL"}], "destacado": "5 PAÍSES LIBRES"}]}
+    mp4 = f"/tmp/f{k}.mp4"
+    mapa_short.render(g, [(0.3, 1.8)], 2.0, mp4, medios=[(ruta, "foto")])
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", "1.5", "-i", mp4, "-frames:v", "1", "-vf", "scale=540:-1", f"vistas/foto_{k}.png"], check=True)
 print("listo")

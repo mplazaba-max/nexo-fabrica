@@ -258,7 +258,7 @@ def animar(escenas, tiempos, duracion, salida, L, dibujar_encima, medios=None):
         if e.get("destacado"):
             # Sobre mapas va arriba; sobre imágenes (rostro de Jesús, personas) va abajo, encima de los subtítulos,
             # para no tapar nunca la cara
-            y_dest = (H * (0.69 if H > W else 0.70)) if medios[i] else (H * (0.33 if H > W else 0.24))
+            y_dest = (H * (0.69 if H > W else 0.70)) if medios[i] else (H * (0.205 if H > W else 0.24))
             MED.destacado(img, str(e["destacado"]), W, H, ease((t - a0 - 0.3) / 0.5), int(y_dest))
             d = ImageDraw.Draw(img)
         # fundido al cambiar entre mapa e imagen

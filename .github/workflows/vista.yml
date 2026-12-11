@@ -19,7 +19,7 @@ jobs:
         with:
           path: ~/.cache/nexo-fabrica
           key: nexo-fabrica-datos-v1
-      - run: python tools/vista.py
+      - run: PYTHONPATH=. python tools/vista.py
       - name: Guardar cuadros en la rama vistas
         run: |
           git config user.name "nexo-fabrica"; git config user.email "fabrica@users.noreply.github.com"

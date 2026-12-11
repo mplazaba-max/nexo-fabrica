@@ -1,2 +1,0 @@
-privacidad=public
-prueba=202612081345 miniatura del banco y relato nuevo

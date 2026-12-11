@@ -1,4 +1,0 @@
-release=largo-tema-21-47016459906
-tema=21
-canal=atlas
-acelerar=1.12

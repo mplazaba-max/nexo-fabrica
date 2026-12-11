@@ -219,7 +219,11 @@ class Fuente:
             off = int(H * 0.15)
             fondo = img.resize((W // 8, H // 8)).filter(ImageFilter.GaussianBlur(3)).resize((W, H))
             fondo = Image.eval(fondo, lambda v: int(v * 0.55))
-            fondo.paste(img, (0, off))
+            mascara = Image.new("L", (W, H), 255)
+            dm = ImageDraw.Draw(mascara)
+            for yy in range(90):  # borde superior suave, sin línea dura
+                dm.line([(0, yy), (W, yy)], fill=int(255 * yy / 90))
+            fondo.paste(img, (0, off), mascara)
             img = fondo
         return img.convert("RGBA")
 

@@ -56,6 +56,10 @@ jobs:
           # El video se sigue fabricando y su Reel para Facebook se sigue guardando. Se reanuda sola.
           HOY=$(TZ=America/Guayaquil date +%F)
           if [[ "$HOY" < "2026-12-15" ]]; then echo "YouTube en pausa hasta el 2026-12-15 (hoy $HOY en Ecuador): se fabrica el video y el Reel de Facebook, sin subir a YouTube."; ARGS="$ARGS --sin-subir"; fi
+          # Pedido de Mario el 14 dic 2026: del 15 al 29 dic solo 2 Shorts al día en YouTube (corridas de las 12 y 19 h, Ecuador).
+          # Las demás corridas fabrican el video y su Reel de Facebook, sin subir a YouTube.
+          HORA=$(TZ=America/Guayaquil date +%H)
+          if [[ ! "$HOY" < "2026-12-15" && "$HOY" < "2026-12-30" && "${{ github.event_name }}" = "workflow_dispatch" && "$HORA" != "12" && "$HORA" != "19" ]]; then echo "Solo 2 Shorts al día en YouTube hasta el 2026-12-29 (12 y 19 h); esta corrida ($HORA h) no sube a YouTube."; ARGS="$ARGS --sin-subir"; fi
           if [ -n "${{ inputs.tema_id }}" ]; then ARGS="$ARGS --tema-id ${{ inputs.tema_id }}"; fi
           if [ "${{ github.event_name }}" = "push" ]; then P=$(grep -oP "^privacidad=\K\w+" disparar/motivaciones.txt || true); if [ -n "$P" ]; then export PRIVACIDAD=$P; fi; fi
           python -m fabrica.run $ARGS ${{ vars.SUBIR_YOUTUBE == 'no' && '--sin-subir' || '' }}

@@ -51,6 +51,9 @@ jobs:
           FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
           PRIVACIDAD: ${{ inputs.privacidad || 'public' }}
         run: |
+          # Pausa pedida por Mario el 13 dic 2026: sin Shorts hasta el martes 15 dic (hora Ecuador). Se reanuda sola.
+          HOY=$(TZ=America/Guayaquil date +%F)
+          if [[ "$HOY" < "2026-12-15" ]]; then echo "Shorts de Nexo Motivaciones en pausa hasta el 2026-12-15 (hoy $HOY en Ecuador). No se produce ni se sube nada."; exit 0; fi
           ARGS="--canal motivaciones --formato S"
           if [ -n "${{ inputs.tema_id }}" ]; then ARGS="$ARGS --tema-id ${{ inputs.tema_id }}"; fi
           if [ "${{ github.event_name }}" = "push" ]; then P=$(grep -oP "^privacidad=\K\w+" disparar/motivaciones.txt || true); if [ -n "$P" ]; then export PRIVACIDAD=$P; fi; fi

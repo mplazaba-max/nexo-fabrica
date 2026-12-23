@@ -1,0 +1,24 @@
+name: Muestras de voz (Nexo Motivaciones)
+on:
+  push:
+    branches: [main]
+    paths: ["disparar/muestras-voz.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  muestras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - env:
+          FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
+        run: PYTHONPATH=. python tools/muestras_voz.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "muestras-voz-${{ github.run_id }}" muestras/*.mp3 --prerelease --title "Muestras de voz · Nexo Motivaciones" --notes "Tres voces para elegir."

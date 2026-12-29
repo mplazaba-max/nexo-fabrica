@@ -42,3 +42,8 @@ jobs:
         run: |
           gh release view voces-noticias >/dev/null 2>&1 || gh release create voces-noticias --prerelease --title "Voces en off · reels de noticias" --notes "Audios de voz en off para los reels ciudadanos de Nexo Digital. Se generan solos."
           gh release upload voces-noticias voces/*.mp3 --clobber
+      - name: Limpiar voces de más de 1 día
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/releases/tags/voces-noticias --jq '.assets[] | select((now - (.created_at|fromdateiso8601)) > 86400) | .id' | while read id; do gh api -X DELETE repos/${{ github.repository }}/releases/assets/$id; done

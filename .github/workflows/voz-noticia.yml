@@ -1,0 +1,44 @@
+name: Voz en off para reels de noticias (Nexo Digital)
+on:
+  workflow_dispatch:
+    inputs:
+      texto:
+        description: "Guion de la voz en off (máx. ~90 palabras)"
+        required: true
+      nombre:
+        description: "Nombre del archivo, sin extensión (ej. voz-2026122911)"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: voz-noticia-${{ github.event.inputs.nombre }}
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Generar voz con Google TTS
+        env:
+          FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
+          TEXTO: ${{ github.event.inputs.texto }}
+          NOMBRE: ${{ github.event.inputs.nombre }}
+        run: |
+          PYTHONPATH=. python - <<'PY'
+          import os, re
+          from fabrica.api import tts_a_archivo
+          nombre = re.sub(r'[^A-Za-z0-9_-]', '', os.environ["NOMBRE"])[:60] or "voz"
+          os.makedirs("voces", exist_ok=True)
+          voz = tts_a_archivo(os.environ["TEXTO"][:1500], f"voces/{nombre}.mp3", velocidad=1.08)
+          print("voz:", voz, "archivo:", nombre)
+          PY
+      - name: Subir al release voces-noticias
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view voces-noticias >/dev/null 2>&1 || gh release create voces-noticias --prerelease --title "Voces en off · reels de noticias" --notes "Audios de voz en off para los reels ciudadanos de Nexo Digital. Se generan solos."
+          gh release upload voces-noticias voces/*.mp3 --clobber
